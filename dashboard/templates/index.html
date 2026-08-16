@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Price Tracker Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body id="body" class="transition-all duration-300 bg-dark text-dark-text text-[18px] leading-relaxed">
+
+<div class="w-full px-12 py-8">
+
+<!-- HEADER -->
+<div class="flex justify-between items-center mb-8">
+<h1 class="text-5xl font-bold">💰 Price Tracker Dashboard</h1>
+
+<div class="flex items-center gap-4">
+<button onclick="toggleTheme()" class="px-4 py-2 bg-gray-800 rounded-lg">
+🌙 / ☀️
+</button>
+
+<div class="bg-green-500/20 text-green-400 px-4 py-1 rounded-full text-sm">
+● Auto Tracking: ON
+</div>
+</div>
+</div>
+
+<!-- 🔍 SEARCH -->
+<div class="card mb-6 flex gap-4 items-center">
+<input id="searchInput" placeholder="Search product (e.g. iPhone 13)" class="input w-96"/>
+<button onclick="searchProduct()" class="btn-primary">Search</button>
+</div>
+
+<!-- 🔥 SEARCH RESULTS -->
+<div id="searchResults" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8"></div>
+
+<!-- PRODUCT CARDS -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+{% for url,name in products %}
+<div onclick="selectProduct('{{url}}','{{name}}')"
+class="cursor-pointer card p-4 hover:scale-105 transition">
+<p class="font-semibold text-sm">{{name}}</p>
+</div>
+{% endfor %}
+</div>
+
+<!-- DROPDOWN -->
+<div class="card flex justify-between items-center mb-8 p-8">
+<div>
+<h2 class="text-xl font-semibold">Selected Product</h2>
+<select id="productSelect" class="input mt-3 w-72">
+{% for url,name in products %}
+<option value="{{url}}">{{name}}</option>
+{% endfor %}
+</select>
+</div>
+
+<button onclick="openModal()" class="btn-primary">Add Product</button>
+</div>
+
+<!-- STATS -->
+<div class="grid grid-cols-4 gap-6 mb-8">
+<div class="stat-card text-green-400">
+<p>Current Price</p>
+<h2>₹<span id="current"></span></h2>
+</div>
+
+<div class="stat-card text-blue-400">
+<p>Lowest Price</p>
+<h2>₹<span id="lowest"></span></h2>
+</div>
+
+<div class="stat-card text-red-400">
+<p>Highest Price</p>
+<h2>₹<span id="highest"></span></h2>
+</div>
+
+<div class="stat-card text-purple-400">
+<p>Average Price</p>
+<h2>₹<span id="average"></span></h2>
+</div>
+</div>
+
+<!-- MAIN -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+<div class="col-span-2">
+
+<div class="card">
+<h2 id="productTitle" class="mb-4 text-xl font-semibold"></h2>
+
+<div style="height:260px;">
+<canvas id="priceChart"></canvas>
+</div>
+</div>
+
+<div class="card mt-6">
+<h2 class="mb-4 text-xl font-semibold">Price History</h2>
+
+<table class="w-full text-[16px]">
+<thead>
+<tr>
+<th>Date</th>
+<th>Price</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div>
+<div class="card mb-4">
+<h3 class="text-lg font-semibold mb-2">🤖 AI Insights</h3>
+<p id="predictionText"></p>
+<p id="recommendationText" class="mt-2"></p>
+<p id="trendText" class="mt-2"></p>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center">
+<div class="card w-96">
+<h2 class="mb-4 text-lg font-semibold">Add Product</h2>
+
+<input id="productName" placeholder="Product Name" class="input"/>
+<input id="productURL" placeholder="Product URL" class="input"/>
+
+<div class="flex justify-end gap-3 mt-4">
+<button onclick="closeModal()" class="btn-secondary">Cancel</button>
+<button onclick="submitProduct()" class="btn-primary">Add</button>
+</div>
+</div>
+</div>
+
+<style>
+.bg-dark { background:#0b1220 }
+.text-dark-text { color:white }
+.bg-light { background:#f3f4f6 }
+.text-light-text { color:#111 }
+
+.card {
+background: rgba(255,255,255,0.05);
+border:1px solid rgba(255,255,255,0.1);
+padding:1.5rem;
+border-radius:1rem;
+}
+
+.stat-card {
+background: rgba(255,255,255,0.05);
+padding:2rem;
+border-radius:1rem;
+}
+
+.input {
+width:100%;
+padding:12px;
+background:#1f2937;
+border-radius:8px;
+margin-bottom:10px;
+color:white;
+}
+
+.btn-primary {
+background:#2563eb;
+padding:10px 16px;
+border-radius:8px;
+color:white;
+display:block;
+text-align:center;
+}
+
+.btn-secondary {
+background:#6b7280;
+padding:10px 16px;
+border-radius:8px;
+color:white;
+}
+</style>
+
+<script>
+
+let chart;
+
+// ENTER KEY SEARCH
+document.getElementById("searchInput").addEventListener("keypress", function(e){
+if(e.key === "Enter") searchProduct();
+});
+
+// THEME
+function toggleTheme(){
+let body=document.getElementById("body");
+
+if(body.classList.contains("bg-dark")){
+body.classList.remove("bg-dark","text-dark-text");
+body.classList.add("bg-light","text-light-text","light");
+}else{
+body.classList.remove("bg-light","text-light-text","light");
+body.classList.add("bg-dark","text-dark-text");
+}
+}
+
+// INIT
+window.onload=function(){
+loadData();
+}
+
+// SELECT
+function selectProduct(url,name){
+document.getElementById("productSelect").value = url;
+document.getElementById("productTitle").innerText = name;
+loadData();
+}
+
+// FETCH PRODUCT
+function loadData(){
+
+let url=document.getElementById("productSelect").value;
+
+fetch("/product/"+encodeURIComponent(url))
+.then(res=>res.json())
+.then(data=>{
+
+document.getElementById("current").innerText=data.current;
+document.getElementById("lowest").innerText=data.lowest;
+document.getElementById("highest").innerText=data.highest;
+document.getElementById("average").innerText=Math.round(data.average || 0);
+
+// AI
+document.getElementById("predictionText").innerText =
+"Prediction: ₹" + (data.prediction || "N/A");
+
+document.getElementById("recommendationText").innerText =
+"Recommendation: " + data.recommendation;
+
+document.getElementById("trendText").innerText =
+"Trend: " + data.trend;
+
+renderChart(data.dates,data.prices);
+updateTable(data.dates,data.prices);
+
+});
+}
+
+// 🔍 SEARCH (FIXED + SAFE)
+function searchProduct(){
+
+let q=document.getElementById("searchInput").value;
+
+if(!q){
+alert("Enter a product name");
+return;
+}
+
+document.getElementById("searchResults").innerHTML =
+"<p class='text-gray-400'>Searching...</p>";
+
+fetch("/search?q="+encodeURIComponent(q))
+.then(res=>res.json())
+.then(data=>{
+
+let html="";
+
+if(!data.top3 || data.top3.length === 0){
+html = "<p>No results found</p>";
+}
+
+data.top3.forEach(p=>{
+html+=`
+<div class="card">
+
+<img src="${p.image || 'https://via.placeholder.com/150'}"
+class="w-full h-40 object-contain mb-2"/>
+
+<h3 class="font-semibold">${p.name}</h3>
+<p class="text-sm text-gray-400">${p.site}</p>
+
+<p class="text-green-400 font-bold">₹${p.price}</p>
+
+<a href="${p.link || '#'}" target="_blank"
+class="btn-primary mt-2">
+Buy Now
+</a>
+
+</div>`;
+});
+
+if(data.best){
+html+=`
+<div class="card border border-green-400">
+<h3 class="font-semibold text-green-400">🏆 Best Value</h3>
+<p>${data.best.name}</p>
+<p class="text-green-400 font-bold">₹${data.best.price}</p>
+
+<a href="${data.best.link || '#'}" target="_blank"
+class="btn-primary mt-2">
+Best Deal
+</a>
+</div>`;
+}
+
+document.getElementById("searchResults").innerHTML=html;
+
+})
+.catch(()=>{
+document.getElementById("searchResults").innerHTML =
+"<p class='text-red-400'>Search failed</p>";
+});
+}
+
+// CHART
+function renderChart(labels,prices){
+const ctx=document.getElementById("priceChart");
+
+if(chart) chart.destroy();
+
+chart=new Chart(ctx,{
+type:"line",
+data:{
+labels:labels,
+datasets:[{
+data:prices,
+borderColor:"#3b82f6",
+backgroundColor:"rgba(59,130,246,0.2)",
+fill:true
+}]
+},
+options:{responsive:true, maintainAspectRatio:false}
+});
+}
+
+// TABLE
+function updateTable(labels,prices){
+let html="";
+
+for(let i=0;i<labels.length;i++){
+let change="";
+
+if(i>0){
+let diff=prices[i]-prices[i-1];
+
+if(diff>0){
+change=`<span style="color:red">↑ ₹${diff}</span>`;
+}else if(diff<0){
+change=`<span style="color:green">↓ ₹${Math.abs(diff)}</span>`;
+}
+}
+
+html+=`<tr><td>${labels[i]}</td><td>₹${prices[i]}</td><td>${change}</td></tr>`;
+}
+
+document.getElementById("tableBody").innerHTML=html;
+}
+
+// MODAL
+function openModal(){modal.classList.remove("hidden")}
+function closeModal(){modal.classList.add("hidden")}
+
+// ADD PRODUCT
+function submitProduct(){
+fetch("/add_product",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+name:productName.value,
+url:productURL.value
+})
+})
+.then(()=>location.reload());
+}
+
+</script>
+
+</body>
+</html>
