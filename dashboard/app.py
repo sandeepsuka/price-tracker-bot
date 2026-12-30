@@ -15,10 +15,10 @@ from database.db_manager import (
 
 from scraper.price_scraper import get_product_price
 
-# 🔥 SEARCH ENGINE
+#  SEARCH ENGINE
 from scraper.search_scraper import compare_prices
 
-# 🔥 AI ENGINE
+#  AI ENGINE
 from utils.ai_engine import predict_price, get_recommendation, get_trend
 
 app = Flask(__name__)
@@ -73,7 +73,7 @@ def product(url):
 
     chart_labels, chart_prices = get_chart_data(url)
 
-    # 🔥 AI SAFE
+    #  AI SAFE
     if len(chart_prices) >= 2:
         prediction = predict_price(chart_prices)
         recommendation = get_recommendation(chart_prices, prediction)
@@ -150,7 +150,7 @@ def add_product_route():
 
     add_product(url, name)
 
-    # 🔥 SCRAPE IMMEDIATELY
+    #  SCRAPE IMMEDIATELY
     product = get_product_price(url)
 
     if not product:
